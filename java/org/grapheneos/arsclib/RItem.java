@@ -41,16 +41,16 @@ class RItem {
             return false;
         }
 
-        if (idx2 == s.length() - 1) {
-            return true;
-        }
-
-        return !isAsciiDigit(s, idx + 1) || !isAsciiDigit(s, idx2 + 1);
+        return !hasArgumentIndex(s, idx) || !hasArgumentIndex(s, idx2);
     }
 
-    private static boolean isAsciiDigit(String s, int idx) {
-        char c = s.charAt(idx);
-        return c >= '0' && c <= '9';
+    private static boolean hasArgumentIndex(String s, int percent) {
+        // A literal percentage can also start with digits
+        int i = percent + 1;
+        while (i < s.length() && s.charAt(i) >= '0' && s.charAt(i) <= '9') {
+            ++i;
+        }
+        return i > percent + 1 && i < s.length() && s.charAt(i) == '$';
     }
 
     static String maybeQuote(String s) {
