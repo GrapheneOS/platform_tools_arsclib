@@ -22,6 +22,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import javax.annotation.CheckForNull;
 
@@ -158,7 +159,7 @@ public class ApkConverter {
             var cv = centry.entry.configValue;
             Configuration config = cv.getConfig();
 
-            ArrayList<REntry> elems = elementsByConfig.computeIfAbsent(config.getStringified(), k -> new ArrayList<>());
+            ArrayList<REntry> elems = elementsByConfig.computeIfAbsent(directoryQualifiers(config), k -> new ArrayList<>());
             elems.add(centry);
         }
 
@@ -189,6 +190,13 @@ public class ApkConverter {
         Files.writeString(dir.resolve("Android.bp"), androidBp);
 
         return moduleName;
+    }
+
+    // aapt2 prints numeric regions as es-r419 but requires BCP 47 in resource directories.
+    private static final Pattern NUMERIC_REGION = Pattern.compile("\\b([a-z]{2,3})-r([0-9]{3})\\b");
+
+    private static String directoryQualifiers(Configuration config) {
+        return NUMERIC_REGION.matcher(config.getStringified()).replaceFirst("b+$1+$2");
     }
 
     private Document documentFromEntries(List<REntry> entries) {
@@ -244,7 +252,7 @@ public class ApkConverter {
 
         for (REntry entry : files) {
             String typeName = entry.type.getName();
-            String config = entry.entry.configValue.getConfig().getStringified();
+            String config = directoryQualifiers(entry.entry.configValue.getConfig());
             String dirName = config.isEmpty() ? typeName : typeName + "-" + config;
 
             Resources.FileReference fileRef = entry.entry.configValue.getValue().getItem().getFile();
